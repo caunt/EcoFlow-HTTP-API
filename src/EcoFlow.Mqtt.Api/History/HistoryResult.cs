@@ -18,8 +18,6 @@ internal sealed class HistoryResult(ImmutableArray<string> paths,
     long toTime,
     bool isFlat) : IResult
 {
-    private const double MillisecondsPerSecond = 1000;
-
     public Task ExecuteAsync(HttpContext httpContext)
     {
         httpContext.Response.ContentType = isFlat ? "text/plain; charset=utf-8" : "application/json; charset=utf-8";
@@ -48,7 +46,7 @@ internal sealed class HistoryResult(ImmutableArray<string> paths,
         void WriteLine(long time, int index, HistoryValue value)
         {
             pipeWriter.Write(Encoding.UTF8
-                .GetBytes(s: $"{ToSeconds(time).ToString(format: "R", CultureInfo.InvariantCulture)} {paths[index]}={value}\n"));
+                .GetBytes(s: $"{time.ToString(CultureInfo.InvariantCulture)} {paths[index]}={value}\n"));
         }
     }
 
@@ -58,8 +56,8 @@ internal sealed class HistoryResult(ImmutableArray<string> paths,
         using Utf8JsonWriter writer = new(pipeWriter);
 
         writer.WriteStartObject();
-        writer.WriteNumber(propertyName: "from", ToSeconds(fromTime));
-        writer.WriteNumber(propertyName: "to", ToSeconds(toTime));
+        writer.WriteNumber(propertyName: "from", fromTime);
+        writer.WriteNumber(propertyName: "to", toTime);
         writer.WriteStartArray(propertyName: "fields");
 
         foreach (string path in paths)
@@ -81,7 +79,7 @@ internal sealed class HistoryResult(ImmutableArray<string> paths,
             (time, index, value) =>
             {
                 writer.WriteStartArray();
-                writer.WriteNumberValue(ToSeconds(time));
+                writer.WriteNumberValue(time);
                 writer.WriteNumberValue(index);
                 value.WriteTo(writer);
 
@@ -93,11 +91,6 @@ internal sealed class HistoryResult(ImmutableArray<string> paths,
 
         writer.WriteEndArray();
         writer.WriteEndObject();
-    }
-
-    private static double ToSeconds(long time)
-    {
-        return time / MillisecondsPerSecond;
     }
 
     private async Task WriteAsync(PipeWriter pipeWriter,

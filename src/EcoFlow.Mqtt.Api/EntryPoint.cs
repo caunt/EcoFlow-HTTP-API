@@ -141,7 +141,7 @@ RouteHandlerBuilder deviceHistoryEndpoint = app.MapGet(pattern: "/{serialNumber}
             : !mqttApi.TryGetDevice(serialNumber, out _)
                 ? DeviceNotFound(httpRequest.Query.ContainsKey(key: "flat"))
                 : !HistoryQuery.TryParse(httpRequest.Query, now, out HistoryQuery? query)
-                    ? Results.Text(content: "Invalid time. Use Unix seconds, or seconds relative to now when not positive.", statusCode: StatusCodes.Status400BadRequest)
+                    ? Results.Text(content: "Invalid time. Use Unix milliseconds, or milliseconds relative to now when not positive.", statusCode: StatusCodes.Status400BadRequest)
                     : await history.FindAsync(serialNumber, query, now).ConfigureAwait(continueOnCapturedContext: false);
     });
 

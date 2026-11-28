@@ -132,7 +132,7 @@ internal sealed class DeviceHistory(TimeSpan maximumAge, long maximumSize, strin
         Evict();
 
         long oldestTime = _blocks.Count > 0 ? _blocks[index: 0].StartTime : _writer.StartTime;
-        double? fromSeconds = _writer.IsStarted ? Math.Max(oldestTime, _time - MaximumAge) / 1000.0 : null;
+        long? fromTime = _writer.IsStarted ? Math.Max(oldestTime, _time - MaximumAge) : null;
 
         return new HistoryStatistics(IsEnabled,
             maximumAge.TotalSeconds,
@@ -141,7 +141,7 @@ internal sealed class DeviceHistory(TimeSpan maximumAge, long maximumSize, strin
             _blocks.Count + (_writer.IsStarted ? 1 : 0),
             _blocks.Sum(static block => long.CreateChecked(block.ChangeCount)) + _writer.ChangeCount,
             _paths.Count,
-            fromSeconds);
+            fromTime);
     }
 
     private void Post(Action work)

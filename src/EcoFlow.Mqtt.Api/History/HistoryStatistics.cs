@@ -9,4 +9,4 @@ internal sealed record HistoryStatistics([property: JsonPropertyName("enabled")]
     [property: JsonPropertyName("blocks")] int Blocks,
     [property: JsonPropertyName("changes")] long Changes,
     [property: JsonPropertyName("fields")] int Fields,
-    [property: JsonPropertyName("fromUtcSeconds")] double? FromUtcSeconds);
+    [property: JsonPropertyName("fromUtcMilliseconds")] long? FromUtcMilliseconds);

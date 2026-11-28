@@ -7,12 +7,11 @@ using System.Globalization;
 
 namespace EcoFlow.Mqtt.Api.History;
 
-// What a history request asks for: ?from=&to=&fields=a,b&flat. Times are Unix seconds, or seconds relative to now when
-// they are not positive, so from=-3600 is the last hour.
+// What a history request asks for: ?from=&to=&fields=a,b&flat. Times are Unix milliseconds, or milliseconds relative to
+// now when they are not positive, so from=-3600000 is the last hour.
 internal sealed record HistoryQuery(DateTimeOffset? From, DateTimeOffset? To, ImmutableArray<string> Fields, bool IsFlat)
 {
-    private const double MaximumUnixTimeSeconds = 253_402_300_799;
-    private const double MillisecondsPerSecond = 1000;
+    private const long MaximumUnixTimeMilliseconds = 253_402_300_799_999;
 
     public static bool TryParse(IQueryCollection query, DateTimeOffset now, [NotNullWhen(true)] out HistoryQuery? historyQuery)
     {
@@ -43,15 +42,15 @@ internal sealed record HistoryQuery(DateTimeOffset? From, DateTimeOffset? To, Im
         if (!query.TryGetValue(name, out StringValues values))
             return true;
 
-        if (!double.TryParse(values.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out double seconds))
+        if (!long.TryParse(values.ToString(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long milliseconds))
             return false;
 
-        if (!(Math.Abs(seconds) <= MaximumUnixTimeSeconds))
+        if (milliseconds > MaximumUnixTimeMilliseconds)
             return false;
 
-        time = seconds > 0
-            ? DateTimeOffset.FromUnixTimeMilliseconds(long.CreateTruncating(seconds * MillisecondsPerSecond))
-            : now.AddSeconds(Math.Max(seconds, -now.ToUnixTimeSeconds()));
+        time = milliseconds > 0
+            ? DateTimeOffset.FromUnixTimeMilliseconds(milliseconds)
+            : DateTimeOffset.FromUnixTimeMilliseconds(Math.Max(now.ToUnixTimeMilliseconds() + milliseconds, val2: 0));
 
         return true;
     }
