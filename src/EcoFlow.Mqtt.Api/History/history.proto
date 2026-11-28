@@ -1,0 +1,71 @@
+// The format of GET /history/export, and of every block the history keeps in memory.
+//
+// The response is one Export message. Read "fields" first: a field is one value of one device, and its position in the
+// list is its field id. Then read the blocks in order. A block does not depend on the blocks before it.
+
+syntax = "proto3";
+
+package ecoflow.history;
+
+message Export {
+  // Every value ever seen. The index of an entry is its field id.
+  repeated Field fields = 1;
+
+  // The kept history, oldest block first.
+  repeated Block blocks = 2;
+}
+
+message Field {
+  string serial_number = 1;
+
+  // Where the value is in the state of the device, as in GET /{serialNumber}?flat, for example "bmsMaster.cellVol[6]".
+  string path = 2;
+}
+
+message Block {
+  // Unix milliseconds of the start of the block and of its last change.
+  int64 start_time = 1;
+  int64 end_time = 2;
+
+  // How many values the keyframe holds, and how many changes follow it.
+  uint32 keyframe_count = 3;
+  uint32 change_count = 4;
+
+  // The size of "data" once decompressed.
+  uint32 uncompressed_size = 5;
+
+  // A BlockData message compressed with Brotli.
+  bytes data = 6;
+}
+
+// Reading a block:
+//
+// 1. The first keyframe_count entries of "values" are the keyframe: the value of field id 0, 1, 2, ... at start_time.
+// 2. Every change after that takes one entry of time_deltas, one of field_deltas and one or two entries of values:
+//      time     = previous time + time_delta           (the first change is measured from start_time)
+//      field id = previous field id + field_delta      (the first change is measured from 0)
+//      value    = the next value, read as described below
+//
+// Reading a value. Every field id has a decimal scale and a mantissa, both 0 at the start of a block.
+//
+//   An even entry v is a change of the mantissa: mantissa += unzigzag(v >> 1).
+//   The value is the mantissa when the scale is 0, and mantissa / 10^scale otherwise.
+//
+//   An odd entry v holds a code, code = v >> 1:
+//     0  the field has no value (it was removed, or did not exist yet)
+//     1  null
+//     2  false
+//     3  true
+//     4  a string: the next unused entry of "texts"
+//     5  a number that no short decimal gives back: the next unused entry of "numbers", the bits of a double
+//     6 and above  the field takes the scale (code - 6) and the next entry of "values" is its new mantissa,
+//                  zigzag encoded: mantissa = unzigzag(next). The value is then read as for an even entry.
+//
+// unzigzag(n) = (n >> 1) ^ -(n & 1), the encoding protobuf uses for sint64.
+message BlockData {
+  repeated uint64 values = 1;
+  repeated sint32 field_deltas = 2;
+  repeated uint64 time_deltas = 3;
+  repeated string texts = 4;
+  repeated fixed64 numbers = 5;
+}

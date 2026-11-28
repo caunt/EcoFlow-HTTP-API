@@ -131,6 +131,11 @@ RouteHandlerBuilder historyEndpoint = app.MapGet(pattern: "/history",
 
 historyEndpoint.Add(static endpoint => endpoint.DisplayName = "History usage");
 
+RouteHandlerBuilder historyExportEndpoint = app.MapGet(pattern: "/history/export",
+    async () => !history.IsEnabled ? Results.Text(content: "History is disabled.", statusCode: StatusCodes.Status404NotFound) : await history.ExportAsync(DateTimeOffset.UtcNow).ConfigureAwait(continueOnCapturedContext: false));
+
+historyExportEndpoint.Add(static endpoint => endpoint.DisplayName = "History export");
+
 RouteHandlerBuilder deviceHistoryEndpoint = app.MapGet(pattern: "/{serialNumber}/history",
     async (HttpRequest httpRequest, string serialNumber) =>
     {

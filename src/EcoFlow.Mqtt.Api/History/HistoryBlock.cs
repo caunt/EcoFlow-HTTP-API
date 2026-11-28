@@ -4,15 +4,13 @@ using System.Numerics;
 namespace EcoFlow.Mqtt.Api.History;
 
 // A block is self-contained: it starts with the value of every known field (the keyframe), followed by the changes in
-// the order they happened. Values, field ids and times are kept as three separate streams, which compresses far better
-// than interleaving them. Times are Unix milliseconds.
+// the order they happened. Its data is a BlockData protobuf message, see history.proto, compressed once the block is
+// full. Times are Unix milliseconds.
 internal sealed record HistoryBlock(long StartTime,
     long EndTime,
     int KeyframeCount,
     int ChangeCount,
-    int ValuesLength,
-    int FieldsLength,
-    int TimesLength,
+    int UncompressedLength,
     ReadOnlyMemory<byte> Data,
     bool IsCompressed)
 {
@@ -48,7 +46,7 @@ internal sealed record HistoryBlock(long StartTime,
         if (!IsCompressed)
             return Data;
 
-        byte[] data = new byte[ValuesLength + FieldsLength + TimesLength];
+        byte[] data = new byte[UncompressedLength];
 
         return BrotliDecoder.TryDecompress(Data.Span, data, out int bytesWritten) && bytesWritten == data.Length
             ? data

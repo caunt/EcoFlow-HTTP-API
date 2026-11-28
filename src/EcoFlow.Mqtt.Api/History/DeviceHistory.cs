@@ -43,6 +43,11 @@ internal sealed class DeviceHistory(TimeSpan maximumAge, long maximumSize, strin
     private long MaximumAge => long.CreateSaturating(maximumAge.TotalMilliseconds);
     private long Size => _blocksSize + _writer.Size;
 
+    public Task<HistoryExport> ExportAsync(DateTimeOffset now)
+    {
+        return RunAsync(() => Export(now.ToUnixTimeMilliseconds()));
+    }
+
     public Task<HistoryResult> FindAsync(string serialNumber, HistoryQuery query, DateTimeOffset now)
     {
         return RunAsync(() => Find(serialNumber, query, now.ToUnixTimeMilliseconds()));
@@ -92,6 +97,23 @@ internal sealed class DeviceHistory(TimeSpan maximumAge, long maximumSize, strin
 
             _blocks.RemoveAt(index: 0);
         }
+    }
+
+    private HistoryExport Export(long now)
+    {
+        _time = Math.Max(_time, now);
+
+        Evict();
+
+        HistoryField[] fields = new HistoryField[_paths.Count];
+
+        foreach (KeyValuePair<string, DeviceFields> device in _devices)
+        {
+            foreach (int fieldId in device.Value.Fields)
+                fields[fieldId] = new HistoryField(device.Key, _paths[fieldId]);
+        }
+
+        return new HistoryExport(fields: [.. fields], _writer.IsStarted ? [.. _blocks, _writer.ToBlock()] : []);
     }
 
     private HistoryResult Find(string serialNumber, HistoryQuery query, long now)
