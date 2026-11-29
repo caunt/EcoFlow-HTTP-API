@@ -1,3 +1,5 @@
+using EcoFlow.Mqtt.Api.History.Blocks;
+
 using Microsoft.AspNetCore.Http;
 
 using System.Buffers;

@@ -1,6 +1,6 @@
 using System.Buffers;
 
-namespace EcoFlow.Mqtt.Api.History;
+namespace EcoFlow.Mqtt.Api.History.Blocks;
 
 // The pieces the history is written with. Blocks are protobuf messages, see history.proto: variable-length integers and
 // length-delimited fields are written the way protobuf does, so any protobuf parser can take a block apart.
@@ -20,6 +20,25 @@ internal static class HistoryCodec
     public static ulong EncodeSigned(long value)
     {
         return ulong.CreateTruncating((value << 1) ^ (value >> 63));
+    }
+
+    // Reads one value token. A difference comes back with the difference, a new scale with the new mantissa.
+    public static HistoryCode ReadToken(ReadOnlySpan<byte> values, ref int position, out long payload)
+    {
+        ulong token = ReadVariableInteger(values, ref position);
+
+        if ((token & 1) is 0)
+        {
+            payload = DecodeSigned(token >> 1);
+
+            return HistoryCode.Difference;
+        }
+
+        HistoryCode code = (HistoryCode)int.CreateTruncating(token >> 1);
+
+        payload = code >= HistoryCode.Scale ? DecodeSigned(ReadVariableInteger(values, ref position)) : 0;
+
+        return code;
     }
 
     public static ulong ReadVariableInteger(ReadOnlySpan<byte> bytes, ref int position)

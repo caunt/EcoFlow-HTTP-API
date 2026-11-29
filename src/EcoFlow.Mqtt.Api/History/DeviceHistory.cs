@@ -1,3 +1,5 @@
+using EcoFlow.Mqtt.Api.History.Blocks;
+
 using Microsoft.Extensions.Hosting;
 
 using System.Collections.Immutable;

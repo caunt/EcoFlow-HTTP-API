@@ -1,10 +1,10 @@
 using System.IO.Compression;
 using System.Numerics;
 
-namespace EcoFlow.Mqtt.Api.History;
+namespace EcoFlow.Mqtt.Api.History.Blocks;
 
-// A block is self-contained: it starts with the value of every known field (the keyframe), followed by the changes in
-// the order they happened. Its data is a BlockData protobuf message, see history.proto, compressed once the block is
+// A block is self-contained: it starts with the value of every known field (the keyframe), followed by
+// their changes. Its data is a BlockData protobuf message, see history.proto, compressed once the block is
 // full. Times are Unix milliseconds.
 internal sealed record HistoryBlock(long StartTime,
     long EndTime,

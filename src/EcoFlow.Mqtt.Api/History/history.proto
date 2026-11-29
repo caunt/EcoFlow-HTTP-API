@@ -27,7 +27,7 @@ message Block {
   int64 start_time = 1;
   int64 end_time = 2;
 
-  // How many values the keyframe holds, and how many changes follow it.
+  // How many values the keyframe holds, and how many changes the block holds after it.
   uint32 keyframe_count = 3;
   uint32 change_count = 4;
 
@@ -38,17 +38,33 @@ message Block {
   bytes data = 6;
 }
 
-// Reading a block:
+// Reading a block.
 //
-// 1. The first keyframe_count entries of "values" are the keyframe: the value of field id 0, 1, 2, ... at start_time.
-// 2. Every change after that takes one entry of time_deltas, one of field_deltas and one or two entries of values:
-//      time     = previous time + time_delta           (the first change is measured from start_time)
-//      field id = previous field id + field_delta      (the first change is measured from 0)
-//      value    = the next value, read as described below
+// The block holds the changes of one field next to each other, field after field, because the values of one field
+// resemble each other and compress far better that way. A time is kept once for all the changes that share it: such a
+// group of changes is an update. So the block is read whole, and the changes are put back in order afterwards.
 //
-// Reading a value. Every field id has a decimal scale and a mantissa, both 0 at the start of a block.
+// 1. Times. Update number 0, 1, 2, ... happened at
+//      time = previous time + update_time_delta        (the first update is measured from start_time)
+// 2. Keyframe. The first keyframe_count values are the value of field id 0, 1, 2, ... at start_time.
+// 3. Changes. For field id 0, 1, 2, ... in turn, change_counts says how many changes the field has, and predictions
+//    how its numbers are stored. Every one of those changes takes one entry of update_gaps and one value:
+//      update number = update number of the previous change of this field + update_gap    (the first is measured from 0)
+//      time          = the time of that update
+//      value         = the next value, read as described below
+// 4. Order. Sort the changes by update number. Changes of one update happened at the same time; a field that changes
+//    twice in one update keeps the order its changes were read in.
 //
-//   An even entry v is a change of the mantissa: mantissa += unzigzag(v >> 1).
+// Reading a value. Every field id has a decimal scale, a mantissa and a last step, all 0 at the start of a block, and
+// the time of its last value, which is start_time at the start of a block and the time of the update after every value
+// read for the field, whatever it was. After the keyframe the last step of every field is set to 0 again.
+//
+//   An even entry v is a change of the mantissa. With n = unzigzag(v >> 1), the step depends on the prediction of the
+//   field, which is always DIFFERENCE while reading the keyframe:
+//     DIFFERENCE                 step = n
+//     DIFFERENCE_OF_DIFFERENCES  step = n + last step
+//     ELAPSED_TIME               step = n + (time of this update - time of the last value of the field)
+//   Then mantissa += step, and last step = step.
 //   The value is the mantissa when the scale is 0, and mantissa / 10^scale otherwise.
 //
 //   An odd entry v holds a code, code = v >> 1:
@@ -59,13 +75,36 @@ message Block {
 //     4  a string: the next unused entry of "texts"
 //     5  a number that no short decimal gives back: the next unused entry of "numbers", the bits of a double
 //     6 and above  the field takes the scale (code - 6) and the next entry of "values" is its new mantissa,
-//                  zigzag encoded: mantissa = unzigzag(next). The value is then read as for an even entry.
+//                  zigzag encoded: mantissa = unzigzag(next), and last step = 0. The value is then the mantissa
+//                  when the scale is 0, and mantissa / 10^scale otherwise.
 //
 // unzigzag(n) = (n >> 1) ^ -(n & 1), the encoding protobuf uses for sint64.
 message BlockData {
+  // The keyframe, then the changes of field id 0, of field id 1, and so on.
   repeated uint64 values = 1;
-  repeated sint32 field_deltas = 2;
-  repeated uint64 time_deltas = 3;
-  repeated string texts = 4;
-  repeated fixed64 numbers = 5;
+
+  // One entry for every field id the block knows, starting from 0.
+  repeated uint32 change_counts = 2;
+  repeated Prediction predictions = 3;
+
+  // One entry for every change, in the order of "values".
+  repeated uint32 update_gaps = 4;
+
+  // One entry for every update.
+  repeated uint64 update_time_deltas = 5;
+
+  repeated string texts = 6;
+  repeated fixed64 numbers = 7;
+}
+
+// What the next change of a number is expected to be. Only how far the change is from it is stored.
+enum Prediction {
+  // Nothing is expected.
+  DIFFERENCE = 0;
+
+  // The same change as the last time, as in a value that rises or falls steadily.
+  DIFFERENCE_OF_DIFFERENCES = 1;
+
+  // The milliseconds that passed since the field changed last, as in a clock.
+  ELAPSED_TIME = 2;
 }
