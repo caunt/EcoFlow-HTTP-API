@@ -29,9 +29,10 @@ internal static class JsonExtensions
 
             foreach (KeyValuePair<string, JsonNode?> nextProperty in nextObject)
             {
-                if (previousObject[nextProperty.Key] is JsonObject && nextProperty.Value is JsonObject nextValue)
+                // A nested object is merged into the object it replaces, so its other properties are kept.
+                if (previousObject[nextProperty.Key] is JsonObject previousValue && nextProperty.Value is JsonObject nextValue)
                 {
-                    node.MergeWith(nextValue);
+                    previousValue.MergeWith(nextValue);
                 }
                 else
                 {
