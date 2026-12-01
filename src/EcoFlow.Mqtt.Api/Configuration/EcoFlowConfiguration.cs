@@ -9,6 +9,7 @@ internal sealed record EcoFlowConfiguration(Uri AppApiUri,
     Uri OpenApiUri,
     ImmutableArray<IAuthentication> Authentications,
     bool VerboseLogging,
+    bool HideSerialNumbers,
     TimeSpan PollingInterval,
     TimeSpan HistoryMaximumAge,
     long HistoryMaximumBytes)
@@ -23,6 +24,7 @@ internal sealed record EcoFlowConfiguration(Uri AppApiUri,
     public static EcoFlowConfiguration FromEnvironment()
     {
         bool isVerbose = bool.TryParse(Read(name: "VERBOSE_LOGGING"), out bool verboseLogging) && verboseLogging;
+        bool isHidden = bool.TryParse(Read(name: "HIDE_SERIAL_NUMBERS"), out bool hideSerialNumbers) && hideSerialNumbers;
 
         bool hasPollingInterval = int.TryParse(Read(name: "POLLING_INTERVAL_SECONDS"),
             CultureInfo.InvariantCulture,
@@ -32,6 +34,7 @@ internal sealed record EcoFlowConfiguration(Uri AppApiUri,
             new Uri(Read(name: "OPEN_API_URI") ?? "https://api-e.ecoflow.com"),
             ReadAuthentications(),
             isVerbose,
+            isHidden,
             TimeSpan.FromSeconds(hasPollingInterval ? pollingIntervalSeconds : DefaultPollingIntervalSeconds),
             TimeSpan.FromDays(Math.Clamp(ReadNumber(name: "HISTORY_MAX_AGE_DAYS", DefaultHistoryMaximumDays),
                 min: -1,

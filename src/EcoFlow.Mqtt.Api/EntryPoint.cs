@@ -97,9 +97,15 @@ await app.Services
 RouteHandlerBuilder devicesEndpoint = app.MapGet(pattern: "/",
     (HttpRequest httpRequest) =>
     {
+        bool isFlat = httpRequest.Query.ContainsKey(key: "flat");
+
+        // Every device is listed under its serial number.
+        if (configuration.HideSerialNumbers)
+            return SerialNumbersHidden(isFlat, message: "Serial numbers are hidden. Request a device by its serial number.");
+
         ReadOnlyMemory<byte> state = mqttApi.GetDevices();
 
-        return httpRequest.Query.ContainsKey(key: "flat")
+        return isFlat
             ? Results.Text(string.Join(separator: '\n', JsonNode.Parse(state.Span).Flatten()))
             : Results.Bytes(state, jsonContentType);
     });
@@ -131,8 +137,9 @@ RouteHandlerBuilder historyEndpoint = app.MapGet(pattern: "/history",
 
 historyEndpoint.Add(static endpoint => endpoint.DisplayName = "History usage");
 
+// The export names the serial number of every value it holds.
 RouteHandlerBuilder historyExportEndpoint = app.MapGet(pattern: "/history/export",
-    async () => !history.IsEnabled ? Results.Text(content: "History is disabled.", statusCode: StatusCodes.Status404NotFound) : await history.ExportAsync(DateTimeOffset.UtcNow).ConfigureAwait(continueOnCapturedContext: false));
+    async () => configuration.HideSerialNumbers ? SerialNumbersHidden(isFlat: false, message: "Serial numbers are hidden, so the history export is disabled.") : !history.IsEnabled ? Results.Text(content: "History is disabled.", statusCode: StatusCodes.Status404NotFound) : await history.ExportAsync(DateTimeOffset.UtcNow).ConfigureAwait(continueOnCapturedContext: false));
 
 historyExportEndpoint.Add(static endpoint => endpoint.DisplayName = "History export");
 
@@ -166,7 +173,17 @@ return 0;
 
 IResult DeviceNotFound(bool isFlat)
 {
+    // Listing the devices that exist would give their serial numbers away.
+    if (configuration.HideSerialNumbers)
+        return SerialNumbersHidden(isFlat, message: "Device not found.");
+
     string serialNumbers = string.Join(separator: ',', mqttApi.SerialNumbers);
 
     return Results.Text(isFlat ? serialNumbers : $"Device not found. Existing serial numbers: {serialNumbers}", statusCode: StatusCodes.Status404NotFound);
+}
+
+// The flat output answers with an empty body, as it does when no device exists.
+static IResult SerialNumbersHidden(bool isFlat, string message)
+{
+    return Results.Text(isFlat ? string.Empty : message, statusCode: StatusCodes.Status404NotFound);
 }
