@@ -294,6 +294,132 @@ message AllTimerTask {
   repeated TimerTask time_task = 1;
 }
 
+message VppSchedSysCtrlPoints {
+  optional int32 grid_take_act_target = 1;
+
+  optional int32 grid_take_act_limit = 2;
+
+  optional int32 grid_feed_act_target = 3;
+
+  optional int32 grid_feed_act_limit = 4;
+
+  optional int32 ess_charge_act_target = 5;
+
+  optional int32 ess_charge_act_limit = 6;
+
+  optional int32 ess_discharge_act_target = 7;
+
+  optional int32 ess_discharge_act_limit = 8;
+
+  optional int32 pcc_feed_act_target = 9;
+
+  optional int32 pcc_feed_act_limit = 10;
+
+  optional int32 pcc_take_act_target = 11;
+
+  optional int32 pcc_take_act_limit = 12;
+
+  optional int32 pcs_feed_act_target = 13;
+
+  optional int32 pcs_feed_act_limit = 14;
+
+  optional int32 pcs_take_act_target = 15;
+
+  optional int32 pcs_take_act_limit = 16;
+
+  optional uint32 ess_charge_cutoff_soc = 18;
+
+  optional uint32 ess_discharge_cutoff_soc = 19;
+
+  optional bool pv_surplus_curtail_enable = 17;
+}
+
+message VppSwitchSet {
+  optional uint32 vpp_third_type = 1;
+
+  optional uint32 vpp_switch = 2;
+
+  optional uint32 vpp_ctl_level = 3;
+}
+
+message VppPowerReportSet {
+  optional uint32 power_report_interval = 1;
+
+  optional uint32 power_period = 2;
+
+  optional uint32 step_size = 3;
+}
+
+message VppEnergyReportSet {
+  optional uint32 energy_period = 1;
+
+  optional uint32 energy_report_interval = 2;
+}
+
+message VppCtrlModeInfo {
+  optional VPP_CTRL_MODE mode = 1;
+
+  optional uint32 mod_cfg = 2;
+}
+
+message VppCtrlCmd {
+  optional uint32 start_timestamp = 1;
+
+  optional uint32 ctrl_time = 2;
+
+  optional VppSchedSysCtrlPoints vpp_sched_sysctrl_points = 3;
+
+  optional uint32 vpp_task_id = 4;
+
+  optional VppCtrlModeInfo mode_info = 5;
+}
+
+message VppStrategyPriorityMgmt {
+  optional bool allow_system_backup = 1;
+
+  optional bool allow_storm_mode_backup = 2;
+
+  optional bool allow_soc_cali = 3;
+
+  optional bool allow_soh_cali = 4;
+}
+
+message VppSysRunInfo {
+  optional VPP_ERROR_CODE error_code = 1;
+
+  optional VPP_SYSTEM_STA system_sta = 2;
+}
+
+message DisplayPropertyUpload_CloudApiDataReport {
+  optional CLOUD_API_PROTO_VERSION cloud_api_proto_version = 1;
+
+  optional VPP_TASK_EXEC_STATE vpp_ctrl_state = 2;
+
+  optional uint32 vpp_task_id = 3;
+}
+
+message VppStaReport {
+  optional DisplayPropertyUpload_CloudApiDataReport api_data_report = 1;
+
+  optional VppSysRunInfo sysrun_info = 2;
+}
+
+message VppCommonSet {
+  optional VppSwitchSet vpp_switch_set = 1;
+
+  repeated VppCtrlCmd task_list = 2;
+
+  optional VPP_FALLBACK_MODE fallback_mode = 3;
+
+  optional VppStrategyPriorityMgmt priority_mgmt = 4;
+
+  optional VppPowerReportSet vpp_power_report_set = 5;
+
+  optional VppEnergyReportSet vpp_energy_report_set = 6;
+
+  optional uint32 telemetry_heartbeat_interval = 7;
+}
+
 message ConfigWrite {
   optional bool cfg_power_off = 3;
 
@@ -404,6 +530,12 @@ message ConfigWrite {
   optional bool cfg_sys_phase_detection_enabled = 621;
 
   optional uint32 cfg_sys_phase_detection_action = 622;
+
+  optional uint32 cfg_sys_meter_interval = 623;
+
+  optional bool cfg_sys_bk62_bkw3_coop_cmd = 624;
+
+  optional VppCommonSet cfg_vpp_common_set = 640;
 }
 
 message ConfigWriteAck {
@@ -510,6 +642,8 @@ message ConfigWriteAck {
   optional AllTimerTask cfg_all_timer_task = 595;
 
   optional uint32 cfg_ac_standby_time = 10;
+
+  optional VppCommonSet cfg_vpp_common_set = 640;
 }
 
 message ConfigRead {
@@ -807,9 +941,15 @@ message DisplayPropertyUpload {
 
   optional uint32 sys_phase_detection_result = 1707;
 
+  optional uint32 sys_phases_feed_grid_pow_max = 1709;
+
   optional uint32 phase = 1708;
 
-  optional uint32 sys_phases_feed_grid_pow_ma = 1709;
+  optional uint32 sys_meter_interval = 1710;
+
+  optional bool sys_bk62_bkw3_coop_flag = 1711;
+
+  optional VppStaReport vpp_sta_report = 1738;
 }
 
 message ScheduleOutput {
@@ -1192,6 +1332,44 @@ message RuntimePropertyUpload {
   optional uint32 iot_shelly_last_recv_data_time = 1639;
 
   optional uint32 iot_version = 1644;
+
+  optional uint32 pcc_on_grid = 1645;
+
+  optional uint32 pcc_chg_ability = 1646;
+
+  optional uint32 pcc_dischg_ability = 1647;
+
+  optional uint32 bms_chg_ability = 1648;
+
+  optional uint32 bms_dischg_ability = 1649;
+
+  optional int32 pcs_chg_ability = 1650;
+
+  optional int32 pcs_dischg_ability = 1651;
+
+  optional int32 pcc_feed_ability = 1652;
+
+  optional int32 pcc_take_ability = 1653;
+
+  optional int32 grid_real_time_act_pwr = 1654;
+
+  optional int32 ess_real_time_act_pwr = 1655;
+
+  optional int32 pcs_real_time_act_pwr = 1656;
+
+  optional int32 green_real_time_act_pwr = 1657;
+
+  optional uint32 backup_reserve_state = 1658;
+
+  optional uint32 backup_critical_state = 1659;
+
+  optional uint32 active_charge_state = 1660;
+
+  optional uint32 ai_mode_rslt_status = 1661;
+
+  optional uint32 charge_up_limit_sta = 1662;
+
+  optional uint32 dischg_low_limit_sta = 1663;
 }
 
 message ControllableLoadReq {
@@ -1503,7 +1681,7 @@ enum GRID_STD_CODE {
 
   GRID_STD_CODE_IEEE_1547 = 6;
 
-  GRID_STD_CODE_USER_DEFINED = 7;
+  GRID_STD_CODE_VIETNAM = 7;
 
   GRID_STD_CODE_NORWAY = 8;
 
@@ -1537,15 +1715,15 @@ enum GRID_STD_CODE {
 
   GRID_STD_CODE_NTS_631 = 23;
 
-  GRID_STD_CODE_UNE_217001 = 24;
+  GRID_STD_CODE_INDONESIA = 24;
 
   GRID_STD_CODE_UNE_217002 = 25;
 
   GRID_STD_CODE_UTE_MAINLAND = 26;
 
-  GRID_STD_CODE_UTE_50HZ_ISLAND = 27;
+  GRID_STD_CODE_THAILAND_MEA = 27;
 
-  GRID_STD_CODE_UTE_60HZ_ISLAND = 28;
+  GRID_STD_CODE_THAILAND_PEA = 28;
 
   GRID_STD_CODE_BELGIUM = 29;
 
@@ -1560,6 +1738,14 @@ enum GRID_STD_CODE {
   GRID_STD_CODE_JAPAN = 34;
 
   GRID_STD_CODE_PHILIPPINES = 35;
+
+  GRID_STD_CODE_AUSTRALIA_A = 38;
+
+  GRID_STD_CODE_AUSTRALIA_B = 39;
+
+  GRID_STD_CODE_AUSTRALIA_C = 40;
+
+  GRID_STD_CODE_NEW_ZEALAND = 41;
 
   GRID_STD_CODE_NORTH_AMERICA = 1001;
 }
@@ -1586,6 +1772,10 @@ enum METER_MODEL {
   HOMEWIZARD_P1 = 9;
 
   EVERHOMW_IR_READER = 10;
+
+  CT_EF_02 = 11;
+
+  IR_EF_09 = 14;
 }
 
 enum MASTER_AND_SLAVE {
@@ -1640,4 +1830,68 @@ enum POWER_SOCKET_MODEL {
   POWER_SOCKET_EF_PLUG_S_MTR_GEN_3 = 1;
 
   POWER_SOCKET_EF_PLUS_PLUG_UK = 2;
+}
+
+enum VPP_CTRL_MODE {
+  SYS_VPPCTRLMODE_VPP_MODE_INVALID = 0;
+
+  SYS_VPPCTRLMODE_VPP_MODE_SELF_USE = 1;
+
+  SYS_VPPCTRLMODE_VPP_MODE_PV_CHG = 2;
+
+  SYS_VPPCTRLMODE_VPP_MODE_BAT_DSG = 3;
+
+  SYS_VPPCTRLMODE_VPP_MODE_BAT_CHG = 4;
+
+  SYS_VPPCTRLMODE_VPP_MODE_BAT_STANDBY = 5;
+
+  SYS_VPPCTRLMODE_VPP_MODE_LIMIT_EXPORT = 6;
+}
+
+enum VPP_FALLBACK_MODE {
+  VPP_FALLBACK_RESTORE = 0;
+
+  VPP_FALLBACK_SELF_USE = 1;
+
+  VPP_FALLBACK_BAT_IDLE = 2;
+
+  VPP_FALLBACK_INV_IDLE = 3;
+}
+
+enum VPP_ERROR_CODE {
+  SYS_VPP_ERRORCODE_NONE = 0;
+
+  SYS_VPP_ERRORCODE_OVER_BREAKER_CAP = 1;
+}
+
+enum VPP_SYSTEM_STA {
+  SYS_VPPSYSTEMSTA_CLOUD_API_CTRL = 0;
+
+  SYS_VPPSYSTEMSTA_GRID_REGULATION = 1;
+
+  SYS_VPPSYSTEMSTA_SOC_CALIBRATING = 2;
+
+  SYS_VPPSYSTEMSTA_SOH_CALIBRATING = 3;
+
+  SYS_VPPSYSTEMSTA_STORM_MODE = 4;
+
+  SYS_VPPSYSTEMSTA_BELOW_BACKUP_AC_CHG = 5;
+}
+
+enum CLOUD_API_PROTO_VERSION {
+  CLOUD_API_PROTO_VERSION_INVALID = 0;
+
+  CLOUD_API_PROTO_VERSION_KRAKEN = 1;
+
+  CLOUD_API_PROTO_VERSION_V2 = 2;
+
+  CLOUD_API_PROTO_VERSION_V3 = 3;
+
+  CLOUD_API_PROTO_VERSION_OPEN_UNIFIED = 4;
+}
+
+enum VPP_TASK_EXEC_STATE {
+  VPP_TASK_IDLE = 0;
+
+  VPP_TASK_RUNNING = 1;
 }

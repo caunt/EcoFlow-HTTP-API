@@ -650,6 +650,8 @@ message DevieBatteryInfo {
   uint32 balance_sta = 13;
 
   uint32 pv_charge_watts = 14;
+
+  uint32 power_on_time = 15;
 }
 
 message DevieOilInfo {
@@ -794,6 +796,8 @@ message CfgTimeScheduleTask {
   repeated TimeScheduleTaskItem time_schedule_task_item_list = 1;
 
   repeated CfgIntelligentScheduleChannelItem intelligent_schedule_channel_item_list = 2;
+
+  TIME_SCHEDULE_TARGET target = 3;
 }
 
 message DevieEdevInfo {
@@ -1084,6 +1088,34 @@ message NEM3ScheduleTaskItem {
 
 message NEM3ScheduleTask {
   repeated NEM3ScheduleTaskItem NEM3_schedule_item = 1;
+}
+
+message PriceTouTaskItem {
+  uint32 start_timestamp = 1;
+
+  uint32 end_timestamp = 2;
+
+  uint32 task_action = 3;
+
+  PRICE_TOU_TIMER_MOD mode = 4;
+
+  uint32 time_param = 5;
+}
+
+message CfgPriceTouTask {
+  repeated PriceTouTaskItem price_tou_task_item_list = 1;
+}
+
+message ReqPriceTouTask {
+  uint32 req_price_tou_state = 1;
+
+  uint32 firmware_version = 2;
+}
+
+message CloudCtrlRemainPwr {
+  uint32 control_ac_en = 1;
+
+  uint32 control_remain_pwr = 2;
 }
 
 message ConfigWrite {
@@ -2116,6 +2148,22 @@ message ConfigWrite {
   optional float cfg_pre_chg_bus_err_value = 630;
 
   optional bool cfg_do_pto_strategy = 631;
+
+  optional uint32 cfg_bms_behavior_report_cycle = 632;
+
+  optional uint32 cfg_bms_cloud_report_cycle = 633;
+
+  optional uint32 cfg_cloud_ctrl_en = 634;
+
+  optional CfgPriceTouTask cfg_price_tou_task = 635;
+
+  optional CloudCtrlRemainPwr cfg_cloud_ctrl_remain_pwr = 636;
+
+  optional uint32 cfg_forbid_ota_reason_mask = 637;
+
+  optional bool cfg_model_power_unlock = 638;
+
+  optional uint32 cfg_off_grid_chg_soc_generator = 639;
 
   optional uint32 cfg_backup_box_mode = 1652;
 }
@@ -3154,6 +3202,22 @@ message ConfigWriteAck {
   optional float cfg_pre_chg_bus_err_value = 630;
 
   optional bool cfg_do_pto_strategy = 631;
+
+  optional uint32 cfg_bms_behavior_report_cycle = 632;
+
+  optional uint32 cfg_bms_cloud_report_cycle = 633;
+
+  optional uint32 cfg_cloud_ctrl_en = 634;
+
+  optional CfgPriceTouTask cfg_price_tou_task = 635;
+
+  optional CloudCtrlRemainPwr cfg_cloud_ctrl_remain_pwr = 636;
+
+  optional uint32 cfg_forbid_ota_reason_mask = 637;
+
+  optional bool cfg_model_power_unlock = 638;
+
+  optional uint32 cfg_off_grid_chg_soc_generator = 639;
 
   optional uint32 cfg_backup_box_mode = 1652;
 }
@@ -4907,11 +4971,45 @@ message DisplayPropertyUpload {
 
   optional bool is_have_ecohub = 1716;
 
+  optional uint32 app_cur_commission_step = 1724;
+
   optional float pre_chg_bus_err_value = 1718;
 
   optional bool do_pto_strategy = 1719;
 
   optional bool is_doing_pto_strategy = 1720;
+
+  optional uint32 bms_behavior_report_cycle = 1721;
+
+  optional float pow_get_ac2_out = 1727;
+
+  optional uint32 bms_cloud_report_cycle = 1722;
+
+  optional uint32 cms_batt_nameplate_rated_energy = 1723;
+
+  optional uint32 cloud_ctrl_en = 1725;
+
+  optional CloudCtrlRemainPwr cloud_ctrl_remain_pwr = 1726;
+
+  optional uint32 tou_task_running_action = 1728;
+
+  optional float bp_chg_effic = 1729;
+
+  optional float bp_dsg_effic = 1730;
+
+  optional float grid_get_max_pwr = 1731;
+
+  optional bool sys_battery_feed_enable = 1732;
+
+  optional uint32 pcs_cur_fsm_sta = 1733;
+
+  optional uint32 forbid_ota_reason = 1734;
+
+  optional uint32 forbid_ota_reason_mask = 1735;
+
+  optional uint32 model_power = 1736;
+
+  optional uint32 off_grid_chg_soc_generator = 1737;
 }
 
 message RuntimePropertyUpload {
@@ -5706,6 +5804,8 @@ message DevRequest {
   optional bool require_screen_light_ctr_param = 13;
 
   optional bool require_NEM3_schedule = 14;
+
+  optional ReqPriceTouTask req_price_tou_task = 15;
 }
 
 message DevRequestAck {
@@ -5970,6 +6070,8 @@ message SafetyParamSet {
   optional bool const_active_power_switch = 125;
 
   optional float const_active_power_percent = 126;
+
+  optional uint32 insulation_protection_threshold = 127;
 }
 
 enum SP_CHARGER_CHG_MODE {
@@ -6496,6 +6598,10 @@ enum GRID_STD_CODE {
   GRID_STD_CODE_THAILAND = 85;
 
   GRID_STD_CODE_MEXICO = 86;
+
+  GRID_STD_CODE_CANADA = 87;
+
+  GRID_STD_CODE_QUEBEC = 88;
 }
 
 enum DEVICE_RUNNING_MODE {
@@ -6761,7 +6867,7 @@ enum REPLACE_DEV_STEP {
 }
 
 enum NEM3_ENERGY_EXPORT_SETTING {
-  NEM3_ENERGY_EXPORT_DISABLED = 0;
+  NEM3_ENERGY_EXPORT_SOLAR_BATTERY = 0;
 
   NEM3_ENERGY_EXPORT_FORBID_FEEDIN = 1;
 
@@ -6771,11 +6877,29 @@ enum NEM3_ENERGY_EXPORT_SETTING {
 }
 
 enum NEM3_IMPORT_EXPORT_SETTING {
-  NEM3_IMPORT_EXPORT_DISABLED = 0;
+  NEM3_IMPORT_EXPORT_NO_LIMIT = 0;
 
   NEM3_IMPORT_EXPORT_EXPORT_ONLY = 1;
 
   NEM3_IMPORT_EXPORT_IMPORT_ONLY = 2;
 
   NEM3_IMPORT_EXPORT_LIMIT = 3;
+}
+
+enum PRICE_TOU_TIMER_MOD {
+  PRICE_TOU_TIMER_MOD_NONE = 0;
+
+  PRICE_TOU_TIMER_MOD_DAY = 1;
+
+  PRICE_TOU_TIMER_MOD_WEEK = 2;
+
+  PRICE_TOU_TIMER_MOD_MONTH = 3;
+
+  PRICE_TOU_TIMER_MOD_ONE_SHOT = 4;
+}
+
+enum TIME_SCHEDULE_TARGET {
+  TIME_SCHEDULE_TARGET_TIME_SCHEDULE_TARGET_STANDALONE = 0;
+
+  TIME_SCHEDULE_TARGET_TIME_SCHEDULE_TARGET_SYSTEM = 1;
 }

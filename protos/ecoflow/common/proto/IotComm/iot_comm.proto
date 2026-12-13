@@ -338,10 +338,14 @@ message ApModuleAck {
 
 message IoTExtCmdSetsPb {
   optional ApModule ap_module = 1;
+
+  optional uint32 net_check_version = 2;
 }
 
 message IoTExtCmdSetsPbAck {
   optional ApModuleAck ap_module_ack = 1;
+
+  optional uint32 net_check_version_ack = 2;
 }
 
 enum IotCmdSets {

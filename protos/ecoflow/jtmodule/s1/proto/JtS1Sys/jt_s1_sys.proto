@@ -2311,6 +2311,31 @@ message KrakenSetAck {
   uint32 result = 1;
 }
 
+message SysModelPowerLimitItem {
+  optional string sn = 1;
+
+  optional uint32 model_power_limit = 2;
+
+  optional uint32 model_power = 3;
+}
+
+message SysModelPowerLimitSet {
+  repeated SysModelPowerLimitItem items = 1;
+}
+
+message SysModelPowerLimitSetAck {
+  uint32 result = 1;
+}
+
+message SysModelPowerLimitGet {
+}
+
+message SysModelPowerLimitGetAck {
+  optional uint32 total_model_power_limit = 1;
+
+  repeated SysModelPowerLimitItem items = 2;
+}
+
 message OilEngineTimerTask {
   uint32 is_cfg = 1;
 
@@ -3182,6 +3207,14 @@ message EmsChangeReport {
   optional uint32 ems_stop_all2 = 615;
 
   optional EmsSpain4GMeterItemgroup spain_4gmeter_group = 616;
+
+  optional uint32 model_power_limit = 617;
+
+  optional bool vpp_dispatch_req_flag = 618;
+
+  optional bool peak_shaving_soc_warn = 619;
+
+  optional SysModelPowerLimitSet model_power_limit_report = 620;
 }
 
 message EmsSpain4GMeterCfgAsk {
